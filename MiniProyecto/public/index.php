@@ -163,6 +163,9 @@ require_once __DIR__.'/../src/Utils.php';
             case '5': require __DIR__.'/problema5.php'; break;
             case '6': require __DIR__.'/problema6.php'; break;
             case '7': require __DIR__.'/problema7.php'; break;
+            case '8': require __DIR__.'/problema8.php'; break;
+            case '9': require __DIR__.'/problema9.php'; break;
+            case '10': require __DIR__.'/problema10.php'; break;
             default: echo "<p>Problema no encontrado.</p>";
           }
           echo Views::volverAlMenu('index.php');
