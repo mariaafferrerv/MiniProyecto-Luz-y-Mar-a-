@@ -3,27 +3,41 @@ require_once __DIR__ . '/../includes/header.php';
 require_once __DIR__ . '/../src/Validators.php';
 require_once __DIR__ . '/../src/Utils.php';
 
-// Problema 9 - Potencias
+// Problema 10 - Ventas por vendedor y producto
 $errores = [];
 $enviado = ($_SERVER['REQUEST_METHOD'] === 'POST');
 $resultado = null;
-$raw = $_POST['base'] ?? '';
+$detalles = null;
+
+// Parámetros del problema
+$NUM_VENDEDORES = 4;
+$NUM_PRODUCTOS = 5;
 
 if ($enviado) {
-  if (!Validators::esEnteroEnRango((string)$raw, 1, 9)) {
-    $errores[] = 'Debes ingresar un número entero entre 1 y 9.';
+  $raw = $_POST['notas'] ?? '';
+  if (trim($raw) === '') {
+    $errores[] = 'Debes pegar las notas de ventas en el área de texto.';
   } else {
-    $base = (int)$raw;
-    $potencias = Utils::generarPotencias($base, 15);
-    $resultado = ['base' => $base, 'potencias' => $potencias];
+    $lines = preg_split('/\r?\n/', $raw);
+    $res = Utils::procesarNotasVentas($lines, $NUM_VENDEDORES, $NUM_PRODUCTOS);
+    $detalles = $res;
+    if (!empty($res['errores'])) {
+      $errores = array_merge($errores, $res['errores']);
+    }
+    $resultado = $res['matriz'];
   }
 }
 ?>
 
 <section class="problema-wrapper">
   <div class="problema-card">
-    <h2 class="titulo-problema">Problema 9</h2>
-  <p class="subtitulo">Ingresa un número del 1 al 9</p>
+    <h2 class="titulo-problema">Problema 10</h2>
+    <p class="subtitulo">
+      Ingrese las notas (una por línea) con formato que incluya vendedor, producto y valor. Ejemplo de líneas válidas:
+      <ul>
+        <li>1, 3, 125.50</li>
+      </ul>
+      El programa resume las ventas por producto (filas) y por vendedor (columnas) e incluye totales.</p>
 
     <?php if ($enviado && $errores): ?>
       <div class="alerta-error">
@@ -33,36 +47,65 @@ if ($enviado) {
       </div>
     <?php endif; ?>
 
-    <form method="post" class="formulario" style="max-width:480px; margin:auto;">
-      <div class="campo">
-        <label for="base">Número (1-9):</label>
-        <input type="number" id="base" name="base" min="1" max="9" step="1" required
-               value="<?= isset($_POST['base']) ? Validators::e($_POST['base']) : '' ?>">
+    <form method="post" class="formulario" style="max-width:720px; margin:auto;">
+      <div class="campo" style="grid-column:1 / -1;">
+        <label for="notas">Notas de ventas (una por línea):</label>
+        <textarea id="notas" name="notas" rows="10" placeholder="Pega aquí las notas del mes..." style="width:100%; padding:10px; border-radius:8px;"><?= isset($_POST['notas']) ? Validators::e($_POST['notas']) : '' ?></textarea>
       </div>
 
       <div class="acciones">
-        <button type="submit" class="btn-principal">Generar potencias</button>
-        <a href="?p=9" class="btn-secundario">Limpiar</a>
+        <button type="submit" class="btn-principal">Procesar</button>
+        <a href="?p=10" class="btn-secundario">Limpiar</a>
       </div>
     </form>
 
-    <?php if ($enviado && empty($errores) && is_array($resultado)): ?>
+    <?php if ($enviado && is_array($resultado)): ?>
       <div class="resultados">
-        <h3>Resultado</h3>
-        <p>Potencias de <strong><?= Validators::e((string)$resultado['base']) ?></strong> (1 a 15):</p>
+        <h3>Resumen de ventas</h3>
+        <p>Notas procesadas: <?= isset($detalles['procesadas']) ? $detalles['procesadas'] : 0 ?></p>
+
         <table>
           <thead>
-            <tr><th>Exponente</th><th>Valor</th></tr>
+            <tr>
+              <th>Producto \ Vendedor</th>
+              <?php for ($v = 1; $v <= $NUM_VENDEDORES; $v++): ?>
+                <th>Vendedor <?= $v ?></th>
+              <?php endfor; ?>
+              <th>Total Producto</th>
+            </tr>
           </thead>
           <tbody>
-            <?php foreach ($resultado['potencias'] as $p): ?>
+            <?php
+              $totalesPorVendedor = array_fill(0, $NUM_VENDEDORES, 0.0);
+              $totalGeneral = 0.0;
+              for ($p = 0; $p < $NUM_PRODUCTOS; $p++):
+                $totalFila = 0.0;
+            ?>
               <tr>
-                <td><?= $p['exp'] ?></td>
-                <td><?= number_format($p['valor'], 0, ',', '.') ?></td>
+                <td style="font-weight:600">Producto <?= $p+1 ?></td>
+                <?php for ($v = 0; $v < $NUM_VENDEDORES; $v++):
+                  $val = $resultado[$p][$v];
+                  $totalFila += $val;
+                  $totalesPorVendedor[$v] += $val;
+                  $totalGeneral += $val;
+                ?>
+                  <td><?= number_format($val, 2, ',', '.') ?></td>
+                <?php endfor; ?>
+                <td style="font-weight:700"><?= number_format($totalFila, 2, ',', '.') ?></td>
               </tr>
-            <?php endforeach; ?>
+            <?php endfor; ?>
           </tbody>
+          <tfoot>
+            <tr>
+              <th>Total Vendedor</th>
+              <?php for ($v = 0; $v < $NUM_VENDEDORES; $v++): ?>
+                <th><?= number_format($totalesPorVendedor[$v], 2, ',', '.') ?></th>
+              <?php endfor; ?>
+              <th><?= number_format($totalGeneral, 2, ',', '.') ?></th>
+            </tr>
+          </tfoot>
         </table>
+
       </div>
     <?php endif; ?>
   </div>
@@ -71,7 +114,7 @@ if ($enviado) {
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 
 <style>
-  body {
+body {
     background:
       radial-gradient(1200px 600px at 10% 0%, #faabc5ff, transparent),
       radial-gradient(1000px 500px at 90% 100%, #ff7dabff, transparent),
@@ -86,7 +129,7 @@ if ($enviado) {
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    min-height: 80vh;
+    
     padding: 40px 20px 10px;
   }
 
@@ -205,18 +248,16 @@ if ($enviado) {
   th, td {
     border: 1px solid #eee;
     padding: 10px;
-  }
-
-  /* Encabezados centrados */
-  th {
-    background: #fff0f5;
-    color: #880E4F;
     text-align: center;
   }
 
-  /* Por defecto las celdas permanecen centradas, pero la segunda columna del tbody se alinea a la izquierda */
-  table td { text-align: center; }
-  table tbody td:nth-child(2) { text-align: left }
+  th {
+    background: #fff0f5;
+    color: #880E4F;
+  }
 
-  td { font-weight: 500; }
+  td {
+    font-weight: 500;
+  }
+
 </style>

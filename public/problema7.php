@@ -1,28 +1,28 @@
 <?php
 require_once __DIR__ . '/../includes/header.php';
 require_once __DIR__ . '/../src/Validators.php';
-require_once __DIR__ . '/../src/Utils.php';
 
-// Problema 8 - Estación del Año
 $errores = [];
 $enviado = ($_SERVER['REQUEST_METHOD'] === 'POST');
-$resultado = null;
-$fechaRaw = $_POST['fecha'] ?? '';
+$rawN = $_POST['n'] ?? '';
+$N = null;
+$resultados = [];
 
 if ($enviado) {
-  if (trim($fechaRaw) === '') {
-    $errores[] = 'Debes seleccionar una fecha.';
+  if (!Validators::esEnteroPositivo($rawN)) {
+    $errores[] = "Debes ingresar un número entero positivo.";
   } else {
-    // Validamos el formato y la validez usando Validators
-    if (!Validators::esFechaISO($fechaRaw)) {
-      $errores[] = 'La fecha no tiene un formato válido. Usa el selector de fecha.';
+    $N = (int)$rawN;
+    if ($N > 9999) {
+      $errores[] = "El número es demasiado grande (máximo permitido: 9999).";
     } else {
-      $fecha = DateTime::createFromFormat('Y-m-d', $fechaRaw);
-      $estacion = Utils::estacionPorFecha($fecha);
-      $resultado = [
-        'fecha' => Utils::formatearFecha($fecha),
-        'estacion' => $estacion
-      ];
+      // Generar la tabla de multiplicar
+      for ($i = 1; $i <= 12; $i++) {
+        $resultados[] = [
+          'i' => $i,
+          'producto' => $N * $i
+        ];
+      }
     }
   }
 }
@@ -30,9 +30,9 @@ if ($enviado) {
 
 <section class="problema-wrapper">
   <div class="problema-card">
-    <h2 class="titulo-problema">Problema 8</h2>
+    <h2 class="titulo-problema">Problema 7</h2>
     <p class="subtitulo">
-        Enunciado: Al ingresar una fecha, devolver la estación del año según la tabla.
+      Ingresa un número entero positivo para mostrar su <strong>tabla de multiplicar</strong> del 1 al 12.
     </p>
 
     <?php if ($enviado && $errores): ?>
@@ -43,25 +43,30 @@ if ($enviado) {
       </div>
     <?php endif; ?>
 
-    <form method="post" class="formulario" style="max-width:480px; margin:auto;">
+    <form method="post" class="formulario" style="max-width: 300px; margin:auto;">
       <div class="campo">
-        <label for="fecha">Selecciona una fecha:</label>
-        <input type="date" id="fecha" name="fecha" required
-               value="<?= isset($_POST['fecha']) ? Validators::e($_POST['fecha']) : '' ?>">
+        <label for="n">Número:</label>
+        <input type="text" id="n" name="n" placeholder="Ej: 7"
+               value="<?= Validators::e($rawN) ?>" required>
       </div>
 
       <div class="acciones">
-        <button type="submit" class="btn-principal">Calcular estación</button>
-        <a href="?p=8" class="btn-secundario">Limpiar</a>
+        <button type="submit" class="btn-principal">Generar tabla</button>
+        <a href="?p=7" class="btn-secundario">Limpiar</a>
       </div>
     </form>
 
-    <?php if ($enviado && empty($errores) && is_array($resultado)): ?>
+    <?php if ($enviado && empty($errores)): ?>
       <div class="resultados">
-        <h3>Resultado</h3>
+        <h3>Tabla de multiplicar del <?= $N ?></h3>
         <table>
-          <tr><th>Fecha</th><td><?= Validators::e($resultado['fecha']) ?></td></tr>
-          <tr><th>Estación</th><td><strong><?= Validators::e($resultado['estacion']) ?></strong></td></tr>
+          <tr><th>Operación</th><th>Resultado</th></tr>
+          <?php foreach ($resultados as $fila): ?>
+            <tr>
+              <td><?= "$N × {$fila['i']}" ?></td>
+              <td><?= $fila['producto'] ?></td>
+            </tr>
+          <?php endforeach; ?>
         </table>
       </div>
     <?php endif; ?>
@@ -71,7 +76,7 @@ if ($enviado) {
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 
 <style>
-body {
+  body {
     background:
       radial-gradient(1200px 600px at 10% 0%, #faabc5ff, transparent),
       radial-gradient(1000px 500px at 90% 100%, #ff7dabff, transparent),
@@ -86,7 +91,7 @@ body {
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    min-height: 80vh;
+    
     padding: 40px 20px 10px;
   }
 
